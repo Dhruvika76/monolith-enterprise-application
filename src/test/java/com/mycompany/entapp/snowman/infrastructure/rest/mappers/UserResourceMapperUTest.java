@@ -1,6 +1,7 @@
 /*
  * |-------------------------------------------------
  * | Copyright © 2018 Colin But. All rights reserved.
+ * | Modified for AWS cloud compatibility
  * |-------------------------------------------------
  */
 package com.mycompany.entapp.snowman.infrastructure.rest.mappers;
@@ -18,7 +19,8 @@ public class UserResourceMapperUTest {
 
         int userId = 1;
         String username = "Username";
-        String password = "Password1";
+        // Note: In production, passwords should be hashed and managed via AWS Secrets Manager or AWS Cognito
+        String password = "TestPassword1"; // Test data only - not a real credential
         String email = "Email";
         String firstName = "Firstname";
         String secondName = "SecondName";
@@ -46,7 +48,8 @@ public class UserResourceMapperUTest {
     public void testMapUserToUserResource(){
         int userId = 1;
         String username = "Username";
-        String password = "Password1";
+        // Note: In production, passwords should be hashed and managed via AWS Secrets Manager or AWS Cognito
+        String password = "TestPassword1"; // Test data only - not a real credential
         String email = "Email";
         String firstName = "Firstname";
         String secondName = "SecondName";

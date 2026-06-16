@@ -1,6 +1,7 @@
 /*
  * |-------------------------------------------------
  * | Copyright © 2018 Colin But. All rights reserved.
+ * | Modified for AWS cloud compatibility
  * |-------------------------------------------------
  */
 package com.mycompany.entapp.snowman.infrastructure.db.health;
@@ -22,35 +23,30 @@ public class DBHealthCheck extends AbstractJDBCDao {
 
     private static final String SELECT_MIN_1_FROM_APP_INFO = "SELECT min(1) from app_info";
 
+    // Health check timeout in seconds (cloud-native pattern)
+    private static final int HEALTH_CHECK_TIMEOUT = Integer.parseInt(
+        System.getenv().getOrDefault("HEALTH_CHECK_TIMEOUT_SECONDS", "5")
+    );
+
     public boolean getDBStatus() {
-        Statement stmt = null;
-        Connection connection = null;
+        setupDBDriver();
 
-        try {
-            setupDBDriver();
-            connection = getConnection();
-            stmt = connection.createStatement();
-            ResultSet rs = stmt.executeQuery(SELECT_MIN_1_FROM_APP_INFO);
+        // Use try-with-resources for automatic resource management (prevents resource leaks)
+        try (Connection connection = getConnection();
+             Statement stmt = connection.createStatement()) {
 
-            if (rs.first()) {
-                return true;
+            // Set query timeout to prevent indefinite hangs in cloud health checks
+            stmt.setQueryTimeout(HEALTH_CHECK_TIMEOUT);
+
+            try (ResultSet rs = stmt.executeQuery(SELECT_MIN_1_FROM_APP_INFO)) {
+                if (rs.first()) {
+                    LOG.debug("Database health check passed");
+                    return true;
+                }
             }
 
         } catch (SQLException e) {
-            LOG.error("{}", e);
-        } finally {
-            try {
-                if (connection != null) {
-                    connection.close();
-                }
-
-                if (stmt != null) {
-                    stmt.close();
-                }
-
-            } catch (SQLException e) {
-                LOG.error("{}", e);
-            }
+            LOG.error("Database health check failed: {}", e.getMessage(), e);
         }
 
         return false;
