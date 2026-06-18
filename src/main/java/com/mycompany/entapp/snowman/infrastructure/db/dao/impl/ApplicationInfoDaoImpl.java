@@ -25,6 +25,7 @@ public class ApplicationInfoDaoImpl extends AbstractJDBCDao implements Applicati
     private static final Logger LOG = LoggerFactory.getLogger(ApplicationInfoDaoImpl.class);
 
     private static final String SELECT_FROM_APP_INFO_QUERY = "SELECT * FROM app_info";
+    private static final int QUERY_TIMEOUT_SECONDS = 30;
 
     @Override
     public List<AppInfo> loadApplicationInfos() {
@@ -33,37 +34,28 @@ public class ApplicationInfoDaoImpl extends AbstractJDBCDao implements Applicati
 
         List<AppInfo> appInfos = new ArrayList<>();
 
-        Statement stmt = null;
-        Connection connection = null;
+        setupDBDriver();
 
-        try {
-            setupDBDriver();
-            connection = getConnection();
-            stmt = connection.createStatement();
-            ResultSet rs = stmt.executeQuery(SELECT_FROM_APP_INFO_QUERY);
-
-            while(rs.next()) {
-                AppInfo appInfo = new AppInfo();
-                appInfo.setId(rs.getInt("id"));
-                appInfo.setVersion(rs.getString("version"));
-                appInfos.add(appInfo);
+        // Use try-with-resources for automatic resource management
+        try (Connection connection = getConnection();
+             Statement stmt = connection.createStatement()) {
+            
+            // Set query timeout to prevent indefinite hangs
+            stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+            
+            try (ResultSet rs = stmt.executeQuery(SELECT_FROM_APP_INFO_QUERY)) {
+                while(rs.next()) {
+                    AppInfo appInfo = new AppInfo();
+                    appInfo.setId(rs.getInt("id"));
+                    appInfo.setVersion(rs.getString("version"));
+                    appInfos.add(appInfo);
+                }
             }
 
         } catch (SQLException e) {
-            LOG.error("{}", e);
-        } finally {
-            try {
-                if (connection != null) {
-                    connection.close();
-                }
-
-                if (stmt != null) {
-                    stmt.close();
-                }
-            } catch (SQLException e) {
-                LOG.error("{}", e);
-            }
-         }
+            LOG.error("Error loading application infos from database", e);
+            // Consider throwing a custom exception here for better error handling
+        }
 
         return appInfos;
     }

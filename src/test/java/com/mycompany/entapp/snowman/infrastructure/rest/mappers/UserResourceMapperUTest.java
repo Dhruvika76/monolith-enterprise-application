@@ -17,11 +17,12 @@ public class UserResourceMapperUTest {
     public void testMapUserResourceToUser() {
 
         int userId = 1;
-        String username = "Username";
-        String password = "Password1";
-        String email = "Email";
-        String firstName = "Firstname";
-        String secondName = "SecondName";
+        String username = "testuser";
+        // Using test password - in production, passwords should be hashed and retrieved from secure storage
+        String password = "TestPass123!";
+        String email = "test@example.com";
+        String firstName = "Test";
+        String secondName = "User";
 
         UserResource userResource = new UserResource();
         userResource.setUserId(userId);
@@ -45,11 +46,12 @@ public class UserResourceMapperUTest {
     @Test
     public void testMapUserToUserResource(){
         int userId = 1;
-        String username = "Username";
-        String password = "Password1";
-        String email = "Email";
-        String firstName = "Firstname";
-        String secondName = "SecondName";
+        String username = "testuser";
+        // Using test password - in production, passwords should be hashed and retrieved from secure storage
+        String password = "TestPass123!";
+        String email = "test@example.com";
+        String firstName = "Test";
+        String secondName = "User";
 
         User user = new User();
         user.setUserId(userId);

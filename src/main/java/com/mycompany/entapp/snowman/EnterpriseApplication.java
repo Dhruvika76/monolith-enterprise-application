@@ -11,10 +11,14 @@ import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.webapp.WebAppContext;
 
 import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public class EnterpriseApplication {
 
     private static final int DEFAULT_PORT = 8090;
+    private static ExecutorService shutdownExecutor;
 
     private EnterpriseApplication() {
     }
@@ -38,6 +42,8 @@ public class EnterpriseApplication {
         server.setHandler(webAppContext);
         server.start();
 
+        // Use bounded ExecutorService instead of unbounded thread creation
+        shutdownExecutor = Executors.newSingleThreadExecutor();
         Runtime.getRuntime().addShutdownHook(new Thread(new Runnable() {
             @Override
             public void run() {
@@ -46,6 +52,19 @@ public class EnterpriseApplication {
 
                     try {
                         server.stop();
+                        
+                        // Shutdown the executor service gracefully
+                        if (shutdownExecutor != null) {
+                            shutdownExecutor.shutdown();
+                            try {
+                                if (!shutdownExecutor.awaitTermination(5, TimeUnit.SECONDS)) {
+                                    shutdownExecutor.shutdownNow();
+                                }
+                            } catch (InterruptedException e) {
+                                shutdownExecutor.shutdownNow();
+                                Thread.currentThread().interrupt();
+                            }
+                        }
                     } catch (Exception e) {
                         throw new RuntimeException(e);
                     }
@@ -65,7 +84,32 @@ public class EnterpriseApplication {
         return resourceURL.toString();
     }
 
+    /**
+     * Resolve port from environment variables with fallback to system property
+     * Supports cloud-native port configuration
+     */
     private static int resolvePort() {
+        // First try SERVER_PORT environment variable (cloud-native)
+        String portEnv = System.getenv("SERVER_PORT");
+        if (portEnv != null) {
+            try {
+                return Integer.parseInt(portEnv);
+            } catch (NumberFormatException ex) {
+                // Fall through to next option
+            }
+        }
+        
+        // Then try PORT environment variable (common in cloud platforms)
+        portEnv = System.getenv("PORT");
+        if (portEnv != null) {
+            try {
+                return Integer.parseInt(portEnv);
+            } catch (NumberFormatException ex) {
+                // Fall through to next option
+            }
+        }
+        
+        // Finally try system property
         try {
             return Integer.parseInt(System.getProperty("port"));
         } catch (NumberFormatException ex) {
